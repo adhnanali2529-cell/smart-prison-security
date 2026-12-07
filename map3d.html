@@ -61,6 +61,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--paper);color:var
 .lbl.risk b{color:#fff;background:var(--red)}.lbl.risk small{color:var(--red)}
 #loading{position:fixed;inset:0;display:grid;place-items:center;background:var(--paper);z-index:20;color:var(--muted);transition:opacity .5s}
 </style>
+<script src="/pybridge.js"></script>
 <script type="importmap">{"imports":{"three":"/static/three.module.js"}}</script>
 </head>
 <body>
@@ -115,7 +116,7 @@ import * as THREE from 'three';
 import { OrbitControls } from '/static/jsm/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from '/static/jsm/renderers/CSS2DRenderer.js';
 
-const api = (u, b) => fetch(u, b ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(b)} : {}).then(r => r.json());
+const api = (u, b) => window.callApi(u, b);   // pybridge.js: Flask server locally, Python-in-browser on static hosting
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const $ = s => document.querySelector(s);
 

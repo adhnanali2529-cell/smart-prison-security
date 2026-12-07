@@ -244,9 +244,10 @@ td small{display:block;color:var(--muted);font-size:11px}
   </section>
 </main>
 
+<script src="/pybridge.js"></script>
 <script>
 const $ = s => document.querySelector(s);
-const api = (u, b) => fetch(u, b ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(b)} : {}).then(r => r.json());
+const api = (u, b) => window.callApi(u, b);   // pybridge.js: Flask server locally, Python-in-browser on static hosting
 const NS = 'http://www.w3.org/2000/svg';
 const el = (t, a = {}, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));

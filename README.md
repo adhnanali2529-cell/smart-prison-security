@@ -35,10 +35,20 @@ Terminal version (no install needed):
 python prison_system.py
 ```
 
+## Hosted version
+
+The site also runs as plain static files (for example on Vercel), with no server. In that case
+`pybridge.js` loads [Pyodide](https://pyodide.org) (Python compiled to WebAssembly) and runs
+`prison_system.py` and `api_core.py` inside the browser, so it is the same Python code either way.
+The first load takes a few seconds while Python starts. Each page keeps its own state when hosted
+this way; locally, the dashboard and 3D model share state through the Flask server.
+
 ## Files
 
 - `prison_system.py`: all data structures and algorithms, plus a terminal menu
-- `app.py`: Flask server that exposes the data structures as JSON
+- `api_core.py`: every endpoint the pages call, in plain Python
+- `app.py`: local Flask server that runs `api_core.py`
+- `pybridge.js`: uses the Flask server when there is one, otherwise runs the Python in the browser
 - `index.html`: control dashboard
 - `map3d.html`: interactive 3D model (Three.js, included in `static/`)
 

@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Smart Prison Security System · Control</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#ECEAE5;--panel:#FBFAF8;--ink:#1C1B19;--mid:#5E5A54;--muted:#8C877F;--rule:#D8D4CD;--rule2:#E6E3DD;--red:#C8372D;--blue:#2E5A86}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:13px}
+.mono,td.o,.v,.num{font-family:'IBM Plex Mono',monospace}
+button{font-family:inherit}
+
+/* top bar */
+.top{display:flex;align-items:stretch;border-bottom:1px solid var(--rule);background:var(--panel);position:sticky;top:0;z-index:10}
+.top > *{display:flex;align-items:center;padding:0 18px;border-right:1px solid var(--rule)}
+.top .brand{font-weight:600;font-size:14px;gap:10px;padding:14px 18px}
+.top .brand span{color:var(--muted);font-weight:400}
+.top nav{gap:0;padding:0}
+.top nav a{padding:0 14px;height:100%;display:flex;align-items:center;color:var(--mid);text-decoration:none;border-right:1px solid var(--rule2)}
+.top nav a:hover{color:var(--ink);background:#F3F1ED}
+.top .search{flex:1;gap:8px;color:var(--muted)}
+.top .search input{all:unset;flex:1;color:var(--ink)}
+.top .st{gap:8px;font-weight:600}
+.top .st i{width:9px;height:9px;background:var(--ink)}
+.top .st.alarm{color:var(--red)}.top .st.alarm i{background:var(--red);animation:b 1s steps(2) infinite}
+@keyframes b{50%{opacity:.2}}
+.top .clock{font-family:'IBM Plex Mono',monospace;color:var(--mid);border-right:0}
+
+main{padding:16px;display:grid;gap:16px;max-width:1720px;margin:0 auto}
+.row1{display:grid;grid-template-columns:300px minmax(0,1fr) 320px;gap:16px;min-height:620px}
+.row3{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px}
+.row4{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--rule);position:relative;display:flex;flex-direction:column}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;border-bottom:1px solid var(--rule)}
+.hd h2{margin:0;font-size:13px;font-weight:600}
+.hd h2 small{font-weight:400;color:var(--muted);margin-left:6px}
+.bd{padding:14px}
+.cap{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.muted{color:var(--muted)}
+
+.seg{display:inline-flex;border:1px solid var(--rule)}
+.seg button{all:unset;cursor:pointer;padding:4px 9px;color:var(--mid);border-right:1px solid var(--rule);font-size:12px}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--ink);color:#fff}
+.btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;padding:6px 10px;font-size:12px;font-weight:500;border:1px solid var(--rule);background:#fff;color:var(--ink)}
+.btn:hover{border-color:var(--ink)}
+.btn.dark{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.red{color:var(--red)}
+input.f,select.f{background:#fff;border:1px solid var(--rule);color:var(--ink);padding:6px 9px;font-family:inherit;font-size:12px;outline:none;min-width:0;border-radius:0}
+input.f:focus,select.f:focus{border-color:var(--ink)}
+.risk{font-size:11px;font-weight:500}
+.risk.High{color:var(--red)}.risk.Medium{color:var(--ink)}.risk.Low{color:var(--muted)}
+
+/* watchlist */
+.list{overflow:auto;max-height:540px}
+.item{padding:11px 14px;border-bottom:1px solid var(--rule2);cursor:pointer}
+.item:hover{background:#F4F2EE}
+.item.on{background:#EFEDE8;box-shadow:inset 3px 0 0 var(--ink)}
+.item .l1{display:flex;justify-content:space-between;align-items:baseline}
+.item .l1 b{font-family:'IBM Plex Mono',monospace;font-weight:500}
+.item .l2{display:flex;justify-content:space-between;color:var(--mid);margin-top:3px}
+.track{height:3px;background:var(--rule2);margin-top:9px}
+.track i{display:block;height:100%;background:var(--ink)}
+.item.High .track i{background:var(--red)}
+.note{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--blue);padding:8px 14px;border-bottom:1px solid var(--rule2);display:none}
+
+/* map */
+.mapwrap{position:relative;flex:1;min-height:560px}
+#map{position:absolute;inset:0;width:100%;height:100%}
+.mapbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.legend{display:flex;gap:14px;color:var(--mid);font-size:11.5px;padding:8px 14px;border-top:1px solid var(--rule)}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:18px;border-top:2px solid}
+.over{position:absolute;left:14px;bottom:14px;background:var(--panel);border:1px solid var(--rule);width:300px}
+.over .t{padding:9px 12px;border-bottom:1px solid var(--rule);font-weight:600;display:flex;gap:8px;align-items:center}
+.over .t i{width:9px;height:9px;background:var(--ink)}
+.over.alarm .t{color:var(--red)}.over.alarm .t i{background:var(--red)}
+.kv{display:grid;grid-template-columns:1fr 1fr}
+.kv > div{padding:8px 12px;border-right:1px solid var(--rule2);border-bottom:1px solid var(--rule2)}
+.kv > div:nth-child(2n){border-right:0}
+.kv .l{color:var(--muted);font-size:11px}.kv .v{font-size:14px;margin-top:1px}
+#map .door{cursor:pointer}
+#map .door:hover rect.hit{stroke:var(--ink);stroke-width:1}
+@keyframes flow{to{stroke-dashoffset:-28}}
+.flow{animation:flow 1.4s linear infinite}
+
+/* detail */
+.plate{height:170px;border-bottom:1px solid var(--rule);background:#F4F2EE}
+.stats{display:grid;grid-template-columns:1fr 1fr}
+.stats > div{padding:9px 14px;border-right:1px solid var(--rule2);border-bottom:1px solid var(--rule2)}
+.stats > div:nth-child(2n){border-right:0}
+.stats .l{color:var(--muted);font-size:11px}.stats .v{font-size:14px;margin-top:2px}
+.acts{display:flex;gap:6px;flex-wrap:wrap;padding:12px 14px}
+.qrow{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;border-bottom:1px solid var(--rule2)}
+.qrow b{font-weight:500;display:block}.qrow small{color:var(--muted)}
+.qrow .pos{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted)}
+.qrow.first .pos{color:var(--ink);font-weight:500}
+
+/* schedule */
+.tl{padding:6px 14px 14px}
+.tl .hdr{display:grid;margin-left:150px;color:var(--muted);font-size:11px;font-family:'IBM Plex Mono',monospace}
+.tl .hdr div{border-left:1px solid var(--rule);padding:0 0 6px 5px}
+.tl .rowt{display:flex;align-items:center;height:28px;border-bottom:1px solid var(--rule2)}
+.tl .n{width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl .n b{font-family:'IBM Plex Mono',monospace;font-weight:500;margin-right:6px}
+.tl .lane{position:relative;flex:1;height:100%}
+.tl .bar{position:absolute;top:9px;height:10px;background:#B9B4AB;animation:grow .6s ease both;transform-origin:left}
+.tl .bar.High{background:var(--red)}.tl .bar.Medium{background:var(--ink)}
+.tl .end{position:absolute;top:6px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--mid)}
+@keyframes grow{from{transform:scaleX(0)}}
+.now{position:absolute;top:0;bottom:0;border-left:1px dashed var(--blue);z-index:2}
+.race{display:flex;gap:16px;align-items:center;color:var(--mid)}
+.race b{font-family:'IBM Plex Mono',monospace;color:var(--ink);font-weight:500}
+
+.chain{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+.node{border:1px solid var(--rule);background:#fff;padding:5px 8px;font-size:12px}
+.node.hl{border-color:var(--ink);font-weight:500}
+.arr{color:var(--muted);font-family:'IBM Plex Mono',monospace}
+.msg{font-family:'IBM Plex Mono',monospace;color:var(--blue);font-size:11.5px;min-height:16px;margin-top:8px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;color:var(--muted);font-weight:500;font-size:11px;padding:7px 14px;border-bottom:1px solid var(--rule);letter-spacing:.04em}
+td{padding:7px 14px;border-bottom:1px solid var(--rule2)}
+td.o{white-space:nowrap}
+td small{display:block;color:var(--muted);font-size:11px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">Smart Prison Security <span>Control</span></div>
+  <nav><a href="#sched">Schedule</a><a href="#records">Records</a><a href="#network">Network</a><a href="#ops">Operations</a><a href="/map3d">3D model</a></nav>
+  <label class="search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" placeholder="Search inmate by name (linear) or ID (binary)"></label>
+  <div class="st" id="status"><i></i><span id="statusText">Checking…</span></div>
+  <div class="clock" id="clock">--:--:--</div>
+</header>
+
+<main>
+  <section class="row1">
+    <div class="card">
+      <div class="hd"><h2>Inmates</h2>
+        <div class="seg" id="riskTabs"><button class="on" data-r="All">All</button><button data-r="High">High</button><button data-r="Medium">Med</button><button data-r="Low">Low</button></div></div>
+      <div class="note" id="searchNote"></div>
+      <div class="list" id="watch"></div>
+    </div>
+
+    <div class="card">
+      <div class="hd"><h2>Facility plan <small>graph · 11 zones · 13 doors</small></h2>
+        <div class="mapbar">
+          <select class="f" id="incident"></select><button class="btn" id="btnRoute">Dispatch</button>
+          <select class="f" id="dfsFrom"></select><button class="btn" id="btnDfs">DFS</button>
+          <button class="btn red" id="btnLock">Lockdown</button><button class="btn" id="btnOpen">Release</button>
+          <a class="btn dark" href="/map3d" style="text-decoration:none">3D model</a>
+        </div></div>
+      <div class="mapwrap">
+        <svg id="map" viewBox="-530 -100 1520 860" preserveAspectRatio="xMidYMid meet"></svg>
+        <div class="over" id="over">
+          <div class="t"><i></i><span id="ovTitle">Escape-risk check</span></div>
+          <div class="kv">
+            <div><div class="l">Blocks at risk</div><div class="v" id="ovRisk">-</div></div>
+            <div><div class="l">Doors locked</div><div class="v" id="ovLocked">-</div></div>
+            <div><div class="l">Guard route</div><div class="v" id="ovRoute">-</div></div>
+            <div><div class="l">Check cost</div><div class="v">O(B·(V+E))</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="legend">
+        <span><i style="border-color:var(--red)"></i>Escape path</span>
+        <span><i style="border-color:var(--blue)"></i>Guard route</span>
+        <span><i style="border-color:var(--ink)"></i>Gate (click to lock)</span>
+        <span class="muted">BFS re-runs on every change</span>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-rows:auto 1fr;gap:16px">
+      <div class="card">
+        <div class="hd"><h2 id="dTitle">Inmate</h2><span class="risk" id="dRisk"></span></div>
+        <div class="plate"><svg viewBox="0 0 320 170" width="100%" height="100%" id="art"></svg></div>
+        <div class="stats">
+          <div><div class="l">Name</div><div class="v" id="dName" style="font-family:inherit">-</div></div>
+          <div><div class="l">Location</div><div class="v" id="dBlock" style="font-family:inherit">-</div></div>
+          <div><div class="l">Release</div><div class="v" id="dRel">-</div></div>
+          <div><div class="l">BST lookup</div><div class="v" id="dSteps">-</div></div>
+        </div>
+        <div class="acts"><button class="btn" id="aTrace">Trace in BST</button><button class="btn" id="aLog">Transfers</button><button class="btn" id="aChain">Contacts</button></div>
+      </div>
+      <div class="card">
+        <div class="hd"><h2>Visitor queue <small>singly linked</small></h2><button class="btn dark" id="vNext">Call next</button></div>
+        <div id="vq"></div>
+        <div style="display:flex;gap:6px;padding:10px 14px"><input class="f" id="vName" placeholder="Visitor" style="flex:1"><input class="f" id="vInm" placeholder="ID" style="width:70px"><button class="btn" id="vAdd">Add</button></div>
+        <div class="msg" id="vMsg" style="padding:0 14px 10px;margin:0"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="sched">
+    <div class="hd"><h2>Release schedule <small>sorted by release year</small></h2>
+      <div class="race"><span>Bubble sort <b id="rB">-</b> comparisons · <b id="rBs">-</b> swaps</span><span>Insertion sort <b id="rI">-</b> comparisons · <b id="rIs">-</b> shifts</span></div></div>
+    <div class="tl" id="tl"></div>
+  </section>
+
+  <section class="row3">
+    <div class="card" id="records">
+      <div class="hd"><h2>Records <small>binary search tree, key = inmate ID</small></h2>
+        <div style="display:flex;gap:6px"><input class="f" id="bstId" placeholder="ID" style="width:80px"><button class="btn" id="btnBst">Trace</button><button class="btn red" id="btnDel">Delete</button></div></div>
+      <div class="bd"><svg id="tree" viewBox="0 0 1000 360" style="width:100%"></svg><div class="msg" id="bstMsg"></div></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 14px">
+        <input class="f" id="nId" placeholder="New ID" style="width:80px"><input class="f" id="nName" placeholder="Name" style="flex:1">
+        <select class="f" id="nBlock"><option value="">Location</option><option>Block A</option><option>Block B</option><option>Block C</option><option>Infirmary</option></select>
+        <input class="f" id="nRel" placeholder="Release" style="width:76px">
+        <select class="f" id="nRisk"><option value="">Risk</option><option>Low</option><option>Medium</option><option>High</option></select>
+        <button class="btn dark" id="btnAdd">Insert</button><button class="btn" id="btnUpd">Update</button>
+      </div>
+    </div>
+    <div class="card" id="network">
+      <div class="hd"><h2>Associations <small>graph · BFS shortest chain</small></h2>
+        <div style="display:flex;gap:6px"><input class="f" id="cA" value="7720" style="width:64px"><input class="f" id="cB" value="5010" style="width:64px"><button class="btn" id="btnChain">Trace</button></div></div>
+      <div class="bd"><svg id="net" viewBox="0 0 700 400" style="width:100%"></svg><div class="msg" id="chainMsg"></div></div>
+    </div>
+  </section>
+
+  <section class="row4" id="ops">
+    <div class="card">
+      <div class="hd"><h2>Transfer log <small>doubly linked</small></h2></div>
+      <div class="bd">
+        <div style="display:flex;gap:6px;margin-bottom:12px"><input class="f" id="tId" value="7720" style="width:70px">
+          <select class="f" id="tTo" style="flex:1"><option>Block A</option><option>Block B</option><option>Block C</option><option>Infirmary</option><option>Solitary</option></select>
+          <button class="btn" id="tMove">Move</button><button class="btn red" id="tUndo">Undo</button></div>
+        <div class="cap" style="margin-bottom:6px">Head → tail</div><div class="chain" id="tFwd"></div>
+        <div class="cap" style="margin:14px 0 6px">Tail → head</div><div class="chain" id="tBwd"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="hd"><h2>Guard patrol <small>circular linked</small></h2><button class="btn dark" id="pNext">Next</button></div>
+      <div class="bd"><svg id="patrol" viewBox="0 0 360 240" style="width:100%"></svg>
+        <div style="display:flex;gap:6px"><input class="f" id="pName" placeholder="Checkpoint" style="flex:1"><button class="btn" id="pAdd">Add</button><button class="btn red" id="pRem">Remove</button></div>
+        <div class="msg" id="pMsg"></div></div>
+    </div>
+    <div class="card" id="cx">
+      <div class="hd"><h2>Complexity</h2></div>
+      <table id="cxT"></table>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const api = (u, b) => fetch(u, b ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(b)} : {}).then(r => r.json());
+const NS = 'http://www.w3.org/2000/svg';
+const el = (t, a = {}, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const K = {ink:'#1C1B19', mid:'#5E5A54', muted:'#8C877F', rule:'#D8D4CD', rule2:'#E6E3DD', paper:'#ECEAE5', panel:'#FBFAF8', red:'#C8372D', blue:'#2E5A86',
+  top:'#FFFFFF', left:'#E4E1DB', right:'#D3CFC7', path:'#E2DFD9', grass:'#DCDFD2'};
+const FONT = "'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif", MONO = "'IBM Plex Mono', Menlo, Consolas, monospace";
+setInterval(() => $('#clock').textContent = new Date().toLocaleTimeString('en-GB'), 1000);
+
+let INMATES = [], SEL = 7720, FILTER = 'All';
+
+/* ================= FACILITY PLAN (isometric) ================= */
+const iso = (x, y, z = 0) => [(x - y) * 0.866, (x + y) * 0.5 - z];
+const P = ([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`;
+const CW = 240, RH = 220, BW = 165, BD = 150;
+const LAYOUT = {"Block A":[0,0,64],"Block B":[0,1,64],"Block C":[0,2,64],"Corridor 1":[1,0.5,22],"Corridor 2":[1,2,22],
+  "Yard":[2,0,4],"Cafeteria":[2,1,48],"Infirmary":[2,2,56],"Guard Station":[3,1,80],"Main Gate":[4,0,58],"Visitor Room":[4,1,40]};
+const foot = z => { const [c, r, h] = LAYOUT[z]; return {x:c * CW, y:r * RH, h}; };
+const ctr = z => { const f = foot(z); return [f.x + BW / 2, f.y + BD / 2]; };
+function streetPts(a, b) { const [ax, ay] = ctr(a), [bx, by] = ctr(b);
+  if (Math.abs(ax - bx) < 1 || Math.abs(ay - by) < 1) return [[ax, ay], [bx, by]];
+  const xm = (ax + bx) / 2; return [[ax, ay], [xm, ay], [xm, by], [bx, by]]; }
+const routePts = p => { let o = []; for (let i = 0; i < p.length - 1; i++) { const s = streetPts(p[i], p[i + 1]); o = o.concat(i ? s.slice(1) : s); } return o; };
+const doorAt = (a, b) => { const s = streetPts(a, b); return s.length === 2 ? [(s[0][0] + s[1][0]) / 2, (s[0][1] + s[1][1]) / 2] : [s[1][0], (s[1][1] + s[2][1]) / 2]; };
+const doorDir = (a, b) => { const s = streetPts(a, b), g = s.length === 2 ? [s[0], s[1]] : [s[1], s[2]]; return Math.abs(g[1][0] - g[0][0]) > 1 ? 'x' : 'y'; };
+
+let F = null, ROUTE = null, REACH = [];
+function drawMap() {
+  const svg = $('#map'); svg.innerHTML = '';
+  // site slab
+  const sx0 = -70, sy0 = -60, sx1 = 4 * CW + BW + 70, sy1 = 2 * RH + BD + 60;
+  el('polygon', {points:[iso(sx0, sy0), iso(sx1, sy0), iso(sx1, sy1), iso(sx0, sy1)].map(P).join(' '), fill:K.panel, stroke:K.rule}, svg);
+  el('polygon', {points:[iso(sx0, sy1), iso(sx1, sy1), iso(sx1, sy1, -14), iso(sx0, sy1, -14)].map(P).join(' '), fill:K.left, stroke:K.rule}, svg);
+  el('polygon', {points:[iso(sx1, sy0), iso(sx1, sy1), iso(sx1, sy1, -14), iso(sx1, sy0, -14)].map(P).join(' '), fill:K.right, stroke:K.rule}, svg);
+  // paths
+  F.edges.forEach(e => el('polyline', {points:streetPts(e.a, e.b).map(p => P(iso(...p))).join(' '), fill:'none', stroke:K.path, 'stroke-width':20, 'stroke-linejoin':'miter'}, svg));
+  // routes
+  const line = (pts, col, cls) => el('polyline', {points:pts.map(p => P(iso(...p))).join(' '), fill:'none', stroke:col, 'stroke-width':3.5, 'stroke-dasharray': cls ? '16 12' : 'none', class:cls || '', 'stroke-linejoin':'miter'}, svg);
+  F.risk.forEach(r => line(routePts(r.path), K.red, 'flow'));
+  if (ROUTE) line(routePts(ROUTE), K.blue);
+  // buildings back-to-front
+  const risky = new Set(F.risk.map(r => r.block));
+  [...F.zones].sort((a, b) => (foot(a).x + foot(a).y) - (foot(b).x + foot(b).y)).forEach(z => {
+    const {x, y, h} = foot(z), g = el('g', {}, svg), r = risky.has(z), ri = REACH.indexOf(z), cell = z.startsWith('Block');
+    const stroke = K.muted;
+    el('polygon', {points:[iso(x, y + BD), iso(x + BW, y + BD), iso(x + BW, y + BD, h), iso(x, y + BD, h)].map(P).join(' '), fill:K.left, stroke, 'stroke-width':.8}, g);
+    el('polygon', {points:[iso(x + BW, y), iso(x + BW, y + BD), iso(x + BW, y + BD, h), iso(x + BW, y, h)].map(P).join(' '), fill:K.right, stroke, 'stroke-width':.8}, g);
+    el('polygon', {points:[iso(x, y, h), iso(x + BW, y, h), iso(x + BW, y + BD, h), iso(x, y + BD, h)].map(P).join(' '),
+      fill: z === 'Yard' ? K.grass : K.top, stroke: ri >= 0 ? K.blue : stroke, 'stroke-width': ri >= 0 ? 2.5 : .8}, g);
+    if (cell) for (let k = 1; k < 4; k++) { el('line', {x1:iso(x + k * BW / 4, y, h)[0], y1:iso(x + k * BW / 4, y, h)[1], x2:iso(x + k * BW / 4, y + BD, h)[0], y2:iso(x + k * BW / 4, y + BD, h)[1], stroke:K.rule, 'stroke-width':1}, g); }
+    // label with leader
+    const [tx, ty] = iso(x + BW / 2, y + BD / 2, h);
+    el('line', {x1:tx, y1:ty, x2:tx, y2:ty - 34, stroke:K.ink, 'stroke-width':1}, g);
+    el('circle', {cx:tx, cy:ty, r:2.5, fill:K.ink}, g);
+    const label = z.toUpperCase(), w = label.length * 10.5 + 16;
+    el('rect', {x:tx - w / 2, y:ty - 62, width:w, height:24, fill: r ? K.red : K.panel, stroke: r ? K.red : K.ink, 'stroke-width':1}, g);
+    const t = el('text', {x:tx, y:ty - 45, 'text-anchor':'middle', fill: r ? '#fff' : K.ink, 'font-size':14, 'font-weight':600, 'font-family':FONT, 'letter-spacing':'1'}, g); t.textContent = label;
+    const pop = F.population[z], sub = ri >= 0 ? `DFS #${ri + 1}` : z === 'Main Gate' ? 'exit' : r ? 'escape risk' : pop ? `${pop} inmates` : '';
+    if (sub) { const s = el('text', {x:tx, y:ty - 68, 'text-anchor':'middle', fill: ri >= 0 ? K.blue : r ? K.red : K.muted, 'font-size':12, 'font-family':MONO}, g); s.textContent = sub; }
+  });
+  // gates
+  F.edges.forEach(e => { const [dx, dy] = iso(...doorAt(e.a, e.b)), g = el('g', {class:'door'}, svg), dir = doorDir(e.a, e.b);
+    // gate drawn across the path in plan, projected
+    const [cx, cy] = doorAt(e.a, e.b), half = 14, a = dir === 'x' ? [cx, cy - half] : [cx - half, cy], b = dir === 'x' ? [cx, cy + half] : [cx + half, cy];
+    const pa = iso(...a), pb = iso(...b);
+    if (e.locked) {
+      el('polygon', {points:[pa, pb, [pb[0], pb[1] - 14], [pa[0], pa[1] - 14]].map(P).join(' '), fill:K.red, stroke:K.red}, g);
+    } else {
+      const open = dir === 'x' ? iso(cx + 20, cy - half) : iso(cx - half, cy + 20);
+      el('polygon', {points:[pa, open, [open[0], open[1] - 14], [pa[0], pa[1] - 14]].map(P).join(' '), fill:'none', stroke:K.ink, 'stroke-width':1.2}, g);
+    }
+    [pa, pb].forEach(p => el('line', {x1:p[0], y1:p[1], x2:p[0], y2:p[1] - 18, stroke:K.ink, 'stroke-width':2.5}, g));
+    el('rect', {x:dx - 24, y:dy - 30, width:48, height:42, fill:'transparent', class:'hit'}, g);
+    el('title', {}, g).textContent = `Gate ${e.a} – ${e.b} · ${e.locked ? 'locked' : 'open'}`;
+    g.onclick = async () => { F = await api('/api/door', {a:e.a, b:e.b}); ROUTE = null; REACH = []; renderFacility(); };
+  });
+}
+function renderFacility() {
+  drawMap(); const safe = !F.risk.length;
+  $('#status').classList.toggle('alarm', !safe); $('#over').classList.toggle('alarm', !safe);
+  $('#statusText').textContent = safe ? 'Secure' : `Escape risk · ${F.risk.length} block${F.risk.length > 1 ? 's' : ''}`;
+  $('#ovTitle').textContent = safe ? 'Secure: no block reaches the gate' : 'Escape risk detected';
+  $('#ovRisk').textContent = safe ? '0' : F.risk.map(r => r.block.replace('Block ', '')).join(', ');
+  $('#ovRisk').style.color = safe ? '' : K.red;
+  $('#ovLocked').textContent = `${F.edges.filter(e => e.locked).length}/${F.edges.length}`;
+  if (!ROUTE) $('#ovRoute').textContent = '-';
+}
+async function loadFacility() {
+  F = await api('/api/facility'); const o = F.zones.map(z => `<option>${esc(z)}</option>`).join('');
+  $('#incident').innerHTML = o; $('#dfsFrom').innerHTML = o; $('#incident').value = 'Block C'; $('#dfsFrom').value = 'Block A'; renderFacility();
+}
+$('#btnLock').onclick = async () => { F = await api('/api/lockdown', {mode:'full'}); ROUTE = null; REACH = []; renderFacility(); };
+$('#btnOpen').onclick = async () => { F = await api('/api/lockdown', {mode:'open'}); ROUTE = null; REACH = []; renderFacility(); };
+$('#btnRoute').onclick = async () => { const r = await api('/api/route?to=' + encodeURIComponent($('#incident').value)); ROUTE = r.path; REACH = []; drawMap();
+  $('#ovRoute').textContent = r.path ? `${r.path.length - 1} hops` : 'blocked'; };
+$('#btnDfs').onclick = async () => { const r = await api('/api/dfs?from=' + encodeURIComponent($('#dfsFrom').value)); ROUTE = null;
+  for (let i = 0; i < r.order.length; i++) { REACH = r.order.slice(0, i + 1); drawMap(); await new Promise(s => setTimeout(s, 220)); } };
+
+/* ================= INMATES ================= */
+function renderWatch(list) {
+  const shown = list.filter(p => FILTER === 'All' || p.risk === FILTER);
+  $('#watch').innerHTML = shown.map(p => { const left = Math.max(0, p.release - 2026), pct = Math.max(4, 100 - left * 11);
+    return `<div class="item ${p.risk}${p.id === SEL ? ' on' : ''}" data-id="${p.id}">
+      <div class="l1"><b>${p.id}</b><span class="risk ${p.risk}">${p.risk}</span></div>
+      <div class="l2"><span>${esc(p.name)}</span><span>${esc(p.block)}</span></div>
+      <div class="l2"><span class="muted">Release ${p.release}</span><span class="muted">${left ? left + ' yr' + (left > 1 ? 's' : '') : 'this year'}</span></div>
+      <div class="track"><i style="width:${pct}%"></i></div></div>`; }).join('') || '<div class="muted" style="padding:14px">No matches</div>';
+  document.querySelectorAll('.item').forEach(n => n.onclick = () => select(+n.dataset.id));
+}
+document.querySelectorAll('#riskTabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#riskTabs button').forEach(x => x.classList.toggle('on', x === b)); FILTER = b.dataset.r; renderWatch(INMATES); });
+let qT; $('#q').oninput = () => { clearTimeout(qT); qT = setTimeout(async () => {
+  const q = $('#q').value.trim(), note = $('#searchNote'); if (!q) { note.style.display = 'none'; renderWatch(INMATES); return; }
+  const r = await api('/api/search?q=' + encodeURIComponent(q));
+  note.style.display = 'block'; note.textContent = `${r.method} · ${r.complexity} · ${r.comparisons}/${r.n} records checked`;
+  renderWatch(r.results); if (r.results.length === 1) select(r.results[0].id); }, 200); };
+
+/* ================= DETAIL ================= */
+function drawArt(p) {
+  const s = $('#art'); s.innerHTML = '';
+  // elevation drawing of a cell door with dimension lines
+  const st = {fill:'none', stroke:K.ink, 'stroke-width':1};
+  el('rect', {x:110, y:22, width:100, height:126, ...st}, s);
+  el('rect', {x:120, y:32, width:80, height:110, ...st}, s);
+  for (let i = 1; i < 8; i++) el('line', {x1:120 + i * 10, y1:32, x2:120 + i * 10, y2:142, stroke:K.ink, 'stroke-width':.7}, s);
+  el('line', {x1:120, y1:86, x2:200, y2:86, stroke:K.ink, 'stroke-width':1.6}, s);
+  el('rect', {x:136, y:44, width:48, height:16, fill:K.panel, stroke: p.risk === 'High' ? K.red : K.ink}, s);
+  const n = el('text', {x:160, y:56, 'text-anchor':'middle', 'font-family':MONO, 'font-size':11, fill: p.risk === 'High' ? K.red : K.ink}, s); n.textContent = p.id;
+  el('line', {x1:40, y1:148, x2:280, y2:148, stroke:K.ink, 'stroke-width':1}, s);
+  for (let i = 0; i < 24; i++) el('line', {x1:40 + i * 10, y1:148, x2:32 + i * 10, y2:156, stroke:K.muted, 'stroke-width':.6}, s);
+  // dimension lines
+  el('line', {x1:110, y1:12, x2:210, y2:12, stroke:K.muted, 'stroke-width':.7}, s);
+  [110, 210].forEach(x => el('line', {x1:x, y1:8, x2:x, y2:16, stroke:K.muted, 'stroke-width':.7}, s));
+  const d = el('text', {x:160, y:9, 'text-anchor':'middle', 'font-family':MONO, 'font-size':8, fill:K.muted}, s); d.textContent = '1 000';
+  el('line', {x1:226, y1:22, x2:226, y2:148, stroke:K.muted, 'stroke-width':.7}, s);
+  [22, 148].forEach(y => el('line', {x1:222, y1:y, x2:230, y2:y, stroke:K.muted, 'stroke-width':.7}, s));
+  const d2 = el('text', {x:236, y:89, 'font-family':MONO, 'font-size':8, fill:K.muted}, s); d2.textContent = '2 100';
+  const lb = el('text', {x:40, y:30, 'font-family':MONO, 'font-size':9, fill:K.muted}, s); lb.textContent = `CELL DOOR · ${p.block.toUpperCase()}`;
+}
+async function select(id) {
+  SEL = id; const r = await api('/api/bst?id=' + id); if (!r.found) return; const p = r.found;
+  $('#dTitle').textContent = `Inmate ${p.id}`; $('#dRisk').className = 'risk ' + p.risk; $('#dRisk').textContent = p.risk + ' risk';
+  $('#dName').textContent = p.name; $('#dBlock').textContent = p.block; $('#dRel').textContent = p.release; $('#dSteps').textContent = `${r.path.length} steps`;
+  drawArt(p); renderWatch(INMATES); $('#tId').value = id; $('#cA').value = id; drawTree(r); loadTransfers();
+}
+$('#aTrace').onclick = () => { $('#bstId').value = SEL; $('#btnBst').click(); $('#records').scrollIntoView({behavior:'smooth'}); };
+$('#aLog').onclick = () => { $('#tId').value = SEL; loadTransfers(); $('#ops').scrollIntoView({behavior:'smooth'}); };
+$('#aChain').onclick = () => { $('#cA').value = SEL; $('#btnChain').click(); $('#network').scrollIntoView({behavior:'smooth'}); };
+
+/* ================= SCHEDULE ================= */
+async function loadSched() {
+  const R = await api('/api/releases'); INMATES = R.ranked;
+  $('#rB').textContent = R.bubble.comparisons; $('#rBs').textContent = R.bubble.swaps; $('#rI').textContent = R.insertion.comparisons; $('#rIs').textContent = R.insertion.shifts;
+  const y0 = 2026, span = 9, nowPct = (11 / 12) / span * 100, years = [...Array(span).keys()].map(i => y0 + i);
+  $('#tl').innerHTML = `<div class="hdr" style="grid-template-columns:repeat(${span},1fr)">${years.map(y => `<div>${y}</div>`).join('')}</div>` +
+    R.ranked.map((p, i) => { const w = Math.max(2, (p.release + .5 - y0) / span * 100);
+      return `<div class="rowt"><div class="n"><b>${p.id}</b>${esc(p.name)}</div><div class="lane" style="background:repeating-linear-gradient(90deg,transparent 0 calc(${100 / span}% - 1px),${K.rule2} calc(${100 / span}% - 1px) ${100 / span}%)">
+        <div class="now" style="left:${nowPct}%"></div><div class="bar ${p.risk}" style="left:0;width:${w}%;animation-delay:${i * 50}ms"></div>
+        <span class="end" style="left:calc(${w}% + 8px)">${esc(p.block)} → ${p.release}</span></div></div>`; }).join('') +
+    `<div class="muted" style="font-size:11px;margin-top:8px;font-family:${MONO}">Dashed line = today · red = high risk · same ordering from both sorts</div>`;
+  renderWatch(INMATES);
+}
+
+/* ================= BST ================= */
+function drawTree(r) {
+  const svg = $('#tree'); svg.innerHTML = ''; const nodes = []; let idx = 0, maxD = 0;
+  (function w(n, d) { if (!n) return; w(n.left, d + 1); nodes.push({...n, i: idx++, d}); maxD = Math.max(maxD, d); w(n.right, d + 1); })(r.tree, 0);
+  const pos = {}, gap = 1000 / (nodes.length + 1), vy = Math.min(90, 280 / Math.max(1, maxD)), on = new Set(r.path);
+  nodes.forEach(n => pos[n.id] = [gap * (n.i + 1), 40 + n.d * vy]);
+  (function e(n) { if (!n) return; [n.left, n.right].forEach(c => { if (!c) return; const hl = on.has(n.id) && on.has(c.id);
+    el('line', {x1:pos[n.id][0], y1:pos[n.id][1], x2:pos[c.id][0], y2:pos[c.id][1], stroke: hl ? K.blue : K.muted, 'stroke-width': hl ? 2.5 : 1}, svg); e(c); }); })(r.tree);
+  nodes.forEach(n => { const [x, y] = pos[n.id], st = r.path.indexOf(n.id), hl = st >= 0, end = hl && st === r.path.length - 1 && r.found;
+    el('rect', {x:x - 30, y:y - 15, width:60, height:30, fill: end ? K.blue : '#fff', stroke: hl ? K.blue : K.ink, 'stroke-width': hl ? 1.6 : 1}, svg);
+    const t = el('text', {x, y:y + 5, 'text-anchor':'middle', fill: end ? '#fff' : K.ink, 'font-size':14, 'font-family':MONO}, svg); t.textContent = n.id;
+    const s = el('text', {x, y:y + 32, 'text-anchor':'middle', fill:K.muted, 'font-size':11, 'font-family':FONT}, svg); s.textContent = n.name.split(' ')[0];
+    if (hl) { const b = el('text', {x:x + 36, y:y - 8, fill:K.blue, 'font-size':11, 'font-family':MONO}, svg); b.textContent = st + 1; } });
+}
+$('#btnBst').onclick = async () => { const id = $('#bstId').value.trim(); if (!id) return; const r = await api('/api/bst?id=' + id); drawTree(r);
+  $('#bstMsg').textContent = `${r.path.join(' → ')} · ${r.path.length} comparisons · ${r.found ? 'found ' + r.found.name : 'not found'}`; };
+$('#btnAdd').onclick = async () => { const d = {id:$('#nId').value, name:$('#nName').value || 'Unknown', block:$('#nBlock').value || 'Block A', release:$('#nRel').value || 2030, risk:$('#nRisk').value || 'Low'};
+  if (!/^\d+$/.test(d.id)) { $('#bstMsg').textContent = 'Enter a numeric ID'; return; }
+  const r = await api('/api/inmate', d); $('#bstMsg').textContent = r.ok ? `Inserted ${d.id} as a leaf` : 'ID already exists';
+  if (r.ok) { $('#bstId').value = d.id; $('#btnBst').click(); loadSched(); F = await api('/api/facility'); renderFacility(); } };
+
+const refreshAll = async () => { await loadSched(); F = await api('/api/facility'); renderFacility(); loadNet(); };
+$('#btnUpd').onclick = async () => { const id = $('#nId').value.trim();
+  if (!/^\d+$/.test(id)) { $('#bstMsg').textContent = 'Enter the ID of the inmate to update'; return; }
+  const r = await api('/api/inmate/update', {id, name:$('#nName').value.trim(), block:$('#nBlock').value, release:$('#nRel').value.trim(), risk:$('#nRisk').value});
+  if (!r.ok) { $('#bstMsg').textContent = `No inmate ${id}`; return; }
+  $('#bstMsg').textContent = `Updated ${id}: ${r.inmate.name} · ${r.inmate.block} · ${r.inmate.release} · ${r.inmate.risk} (key unchanged, a move is logged in the transfer list)`;
+  await refreshAll(); select(+id); };
+$('#btnDel').onclick = async () => { const id = $('#bstId').value.trim(); if (!/^\d+$/.test(id)) { $('#bstMsg').textContent = 'Enter an ID to delete'; return; }
+  const before = await api('/api/bst?id=' + id);
+  const r = await api('/api/inmate/delete', {id});
+  if (!r.ok) { $('#bstMsg').textContent = `No inmate ${id}`; return; }
+  const n = (function find(t){ return !t ? null : t.id === +id ? t : find(+id < t.id ? t.left : t.right); })(before.tree);
+  const kind = n && n.left && n.right ? 'two children: replaced by in-order successor' : n && (n.left || n.right) ? 'one child: child moves up' : 'leaf: unlinked';
+  $('#bstMsg').textContent = `Deleted ${id} (${kind})`;
+  drawTree({tree:r.tree, path:[], found:null}); await refreshAll();
+  if (+id === SEL && INMATES.length) select(INMATES[0].id); };
+
+/* ================= NETWORK ================= */
+async function loadNet(a, b) {
+  const r = await api('/api/network' + (a ? `?a=${a}&b=${b}` : '')), svg = $('#net'); svg.innerHTML = '';
+  const pos = {}, n = r.nodes.length; r.nodes.forEach((x, i) => pos[x.id] = [350 + 160 * Math.cos(2 * Math.PI * i / n - Math.PI / 2), 195 + 150 * Math.sin(2 * Math.PI * i / n - Math.PI / 2)]);
+  const ch = r.chain || [], inC = (x, y) => { const i = ch.indexOf(x), j = ch.indexOf(y); return i >= 0 && j >= 0 && Math.abs(i - j) === 1; };
+  r.edges.forEach(([x, y]) => { const h = inC(x, y); el('line', {x1:pos[x][0], y1:pos[x][1], x2:pos[y][0], y2:pos[y][1], stroke: h ? K.blue : K.muted, 'stroke-width': h ? 2.5 : 1, 'stroke-dasharray': h ? 'none' : '4 3'}, svg); });
+  r.nodes.forEach(x => { const [cx, cy] = pos[x.id], h = ch.includes(x.id);
+    el('circle', {cx, cy, r:22, fill: h ? K.blue : '#fff', stroke: h ? K.blue : K.ink}, svg);
+    const t = el('text', {x:cx, y:cy + 4, 'text-anchor':'middle', fill: h ? '#fff' : K.ink, 'font-size':11.5, 'font-family':MONO}, svg); t.textContent = x.id;
+    const ux = (cx - 350) / 160, uy = (cy - 195) / 150;
+    const s = el('text', {x:cx + ux * 34, y:cy + uy * 32 + 4, 'text-anchor': ux > .3 ? 'start' : ux < -.3 ? 'end' : 'middle', fill:K.mid, 'font-size':11, 'font-family':FONT}, svg); s.textContent = x.name; });
+  return r;
+}
+$('#btnChain').onclick = async () => { const r = await loadNet($('#cA').value, $('#cB').value);
+  $('#chainMsg').textContent = r.chain ? `${r.chain.length - 1} links: ${r.chain.join(' → ')}` : 'No known link'; };
+
+/* ================= LINKED LISTS ================= */
+const chain = (items, sep, hlLast) => items.map((t, i) => `<span class="node${hlLast && i === items.length - 1 ? ' hl' : ''}">${t}</span>`).join(`<span class="arr">${sep}</span>`) + (items.length ? `<span class="arr">${sep}</span>` : '') + '<span class="arr" style="font-size:11px">NULL</span>';
+function renderOps(r) {
+  $('#vq').innerHTML = r.visitors.map((v, i) => `<div class="qrow${i ? '' : ' first'}"><div><b>${esc(v.visitor)}</b><small>visiting ${v.inmate}</small></div><span class="pos">${i ? '#' + (i + 1) : 'head · next'}</span></div>`).join('') || '<div class="qrow muted">Queue empty</div>';
+  drawPatrol(r.patrol);
+}
+function drawPatrol(list) {
+  const s = $('#patrol'); s.innerHTML = ''; const n = list.length, cx = 180, cy = 115, R = 88;
+  const d = el('defs', {}, s); d.innerHTML = `<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${K.ink}"/></marker>`;
+  const p = list.map((_, i) => [cx + R * Math.cos(-Math.PI / 2 + 2 * Math.PI * i / n), cy + R * Math.sin(-Math.PI / 2 + 2 * Math.PI * i / n)]);
+  if (n > 1) p.forEach((a, i) => { const b = p[(i + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L;
+    el('line', {x1:a[0] + ux * 30, y1:a[1] + uy * 30, x2:b[0] - ux * 30, y2:b[1] - uy * 30, stroke:K.ink, 'stroke-width':1, 'marker-end':'url(#ah)'}, s); });
+  p.forEach(([x, y], i) => { el('rect', {x:x - 32, y:y - 13, width:64, height:26, fill: i ? '#fff' : K.ink, stroke:K.ink}, s);
+    const t = el('text', {x, y:y + 4, 'text-anchor':'middle', fill: i ? K.ink : '#fff', 'font-size':11, 'font-family':FONT}, s); t.textContent = list[i].length > 10 ? list[i].slice(0, 9) + '…' : list[i]; });
+  const t = el('text', {x:cx, y:cy + 4, 'text-anchor':'middle', fill:K.muted, 'font-size':10.5, 'font-family':MONO}, s); t.textContent = n ? 'tail.next = head' : 'empty';
+}
+async function loadOps() { renderOps(await api('/api/ops')); }
+$('#vAdd').onclick = async () => { const r = await api('/api/visitors', {action:'add', name:$('#vName').value || 'Visitor', inmate:$('#vInm').value || 0}); renderOps(r); $('#vMsg').textContent = r.message; };
+$('#vNext').onclick = async () => { const r = await api('/api/visitors', {action:'next'}); renderOps(r); $('#vMsg').textContent = r.message; };
+$('#pNext').onclick = async () => { const r = await api('/api/patrol', {action:'next'}); renderOps(r); $('#pMsg').textContent = r.message; };
+$('#pAdd').onclick = async () => { if (!$('#pName').value) return; const r = await api('/api/patrol', {action:'add', name:$('#pName').value}); renderOps(r); $('#pMsg').textContent = r.message; };
+$('#pRem').onclick = async () => { const r = await api('/api/patrol', {action:'remove', name:$('#pName').value}); renderOps(r); $('#pMsg').textContent = r.message; };
+function renderT(r) { if (r.error) { $('#tFwd').innerHTML = '<span class="muted">Not found</span>'; $('#tBwd').innerHTML = ''; return; }
+  $('#tFwd').innerHTML = chain(r.forward.map(esc), '⇄', true); $('#tBwd').innerHTML = chain(r.backward.map(esc), '⇄'); }
+async function loadTransfers() { renderT(await api('/api/transfers?id=' + $('#tId').value)); }
+const afterMove = async r => { renderT(r); if (!r.error) { F = await api('/api/facility'); renderFacility(); await loadSched(); if (+$('#tId').value === SEL) select(SEL); } };
+$('#tMove').onclick = async () => afterMove(await api('/api/transfers', {id:$('#tId').value, action:'move', to:$('#tTo').value}));
+$('#tUndo').onclick = async () => afterMove(await api('/api/transfers', {id:$('#tId').value, action:'undo'}));
+
+/* ================= COMPLEXITY ================= */
+async function loadCx() { const rows = await api('/api/complexity');
+  $('#cxT').innerHTML = '<tr><th>OPERATION</th><th>TIME</th></tr>' + rows.map(r => `<tr><td>${esc(r[0])}<small>${esc(r[1])}</small></td><td class="o">${esc(r[2])}</td></tr>`).join(''); }
+
+(async () => { await loadFacility(); await loadSched(); await select(7720); loadNet(); loadOps(); loadCx(); })();
+</script>
+</body>
+</html>

@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Facility Model · Smart Prison Security System</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#ECEAE5;--panel:#FBFAF8;--ink:#1C1B19;--mid:#5E5A54;--muted:#8C877F;--rule:#D8D4CD;--red:#C8372D;--blue:#2E5A86}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--paper);color:var(--ink);font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:13px}
+.mono{font-family:'IBM Plex Mono',monospace}
+#c{position:fixed;inset:0}
+.panel{position:fixed;background:var(--panel);border:1px solid var(--rule);z-index:5}
+.sec{padding:12px 14px;border-bottom:1px solid var(--rule)}
+.sec:last-child{border-bottom:0}
+.cap{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;font-weight:500}
+.title{font-weight:600;font-size:15px}
+.title span{color:var(--muted);font-weight:400}
+.st{display:flex;align-items:center;gap:8px;font-weight:600;margin-top:6px}
+.st i{width:9px;height:9px;background:var(--ink)}
+.st.alarm{color:var(--red)}.st.alarm i{background:var(--red);animation:b 1s steps(2) infinite}
+@keyframes b{50%{opacity:.2}}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+.kv .l{color:var(--muted);font-size:11px}
+.kv .v{font-family:'IBM Plex Mono',monospace;font-size:15px;margin-top:1px}
+.tog{display:flex;align-items:center;gap:10px;padding:4px 0;cursor:pointer;user-select:none;color:var(--mid)}
+.tog .bx{width:13px;height:13px;border:1px solid var(--ink);display:grid;place-items:center;flex:none}
+.tog.on .bx::after{content:"";width:7px;height:7px;background:var(--ink)}
+.tog.on{color:var(--ink)}
+.tog .key{margin-left:auto;width:22px;height:0;border-top:2px solid}
+.btns{display:flex}
+.btn{all:unset;cursor:pointer;padding:8px 12px;font-size:12px;font-weight:500;border-right:1px solid var(--rule);color:var(--ink)}
+.btn:last-child{border-right:0}
+.btn:hover{background:#F1EFEB}
+.btn.red{color:var(--red)}
+.btn.on{background:var(--ink);color:#fff}
+#info{right:16px;top:64px;width:300px;display:none}
+#info .tt{font-size:17px;font-weight:600}
+#info .sub{color:var(--muted);margin-top:2px}
+.chip{display:inline-block;border:1px solid var(--rule);padding:3px 7px;margin:3px 4px 0 0;font-size:12px;cursor:pointer;background:#fff}
+.chip:hover{border-color:var(--ink)}
+.chip.lk{color:var(--red);border-color:var(--red)}
+.path{font-family:'IBM Plex Mono',monospace;font-size:11.5px;line-height:1.6;color:var(--mid);margin-top:6px}
+.path.red{color:var(--red)}.path.blue{color:var(--blue)}
+.act{all:unset;cursor:pointer;border:1px solid var(--ink);padding:6px 10px;font-size:12px;font-weight:500;margin-right:6px}
+.act:hover{background:var(--ink);color:#fff}
+#tip{position:fixed;pointer-events:none;z-index:9;background:var(--ink);color:#fff;padding:5px 8px;font-size:12px;display:none;white-space:nowrap}
+#hint{left:16px;bottom:16px;padding:8px 12px;color:var(--mid);font-size:12px}
+.tb{right:16px;bottom:16px;width:300px;font-size:11px}
+.tb .r{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--rule)}
+.tb .r:last-child{border-bottom:0}
+.tb .r div{padding:6px 10px;border-right:1px solid var(--rule)}
+.tb .r div:last-child{border-right:0}
+.tb .l{color:var(--muted);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;display:block}
+.lbl{text-align:center;pointer-events:none;transform:translateY(-14px)}
+.lbl b{display:block;font-weight:600;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink);background:rgba(251,250,248,.9);padding:1px 5px}
+.lbl small{display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted)}
+.lbl::after{content:"";display:block;width:1px;height:16px;background:var(--ink);margin:2px auto 0}
+.lbl.risk b{color:#fff;background:var(--red)}.lbl.risk small{color:var(--red)}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:var(--paper);z-index:20;color:var(--muted);transition:opacity .5s}
+</style>
+<script type="importmap">{"imports":{"three":"/static/three.module.js"}}</script>
+</head>
+<body>
+<div id="loading">Loading model…</div>
+<canvas id="c"></canvas>
+<div id="tip"></div>
+
+<div class="panel" style="left:16px;top:16px;width:270px">
+  <div class="sec">
+    <div class="title">Facility model <span>· 1:500</span></div>
+    <div class="st" id="st"><i></i><span id="stT">Checking…</span></div>
+  </div>
+  <div class="sec kv">
+    <div><div class="l">Blocks at risk</div><div class="v" id="kRisk">-</div></div>
+    <div><div class="l">Doors locked</div><div class="v" id="kLock">-</div></div>
+    <div><div class="l">Zones (V)</div><div class="v" id="kV">-</div></div>
+    <div><div class="l">Doors (E)</div><div class="v" id="kE">-</div></div>
+  </div>
+  <div class="sec">
+    <div class="cap">Layers</div>
+    <div class="tog on" data-l="corridors"><span class="bx"></span>Corridors and doors<span class="key" style="border-color:#9A958D"></span></div>
+    <div class="tog on" data-l="escape"><span class="bx"></span>Escape paths · BFS<span class="key" style="border-color:var(--red)"></span></div>
+    <div class="tog on" data-l="route"><span class="bx"></span>Guard route · BFS<span class="key" style="border-color:var(--blue)"></span></div>
+    <div class="tog on" data-l="inmates"><span class="bx"></span>Inmates · BST records<span class="key" style="border-color:var(--ink)"></span></div>
+    <div class="tog on" data-l="assoc"><span class="bx"></span>Associations · graph<span class="key" style="border-color:var(--ink);border-top-style:dashed"></span></div>
+    <div class="tog" data-l="patrol"><span class="bx"></span>Patrol loop · circular list<span class="key" style="border-color:var(--mid);border-top-style:dotted"></span></div>
+    <div class="tog" data-l="visits"><span class="bx"></span>Visitor flow · queue<span class="key" style="border-color:var(--blue);border-top-style:dashed"></span></div>
+    <div class="tog on" data-l="labels"><span class="bx"></span>Labels</div>
+  </div>
+</div>
+
+<div class="panel" style="right:16px;top:16px">
+  <div class="btns">
+    <button class="btn red" id="bLock">Full lockdown</button>
+    <button class="btn" id="bOpen">Release all</button>
+    <button class="btn" id="cOver">Perspective</button>
+    <button class="btn" id="cTop">Plan</button>
+    <button class="btn" id="cRot">Rotate</button>
+    <a class="btn" href="/" style="text-decoration:none">Dashboard</a>
+  </div>
+</div>
+
+<div class="panel" id="info"></div>
+<div class="panel" id="hint">Drag to orbit · scroll to zoom · right-drag to pan · click a gate to lock it · click a building or figure for details</div>
+<div class="panel tb mono">
+  <div class="r"><div><span class="l">Project</span>Smart Prison Security</div><div><span class="l">Course</span>DBTE 7544 · CA4</div></div>
+  <div class="r"><div><span class="l">Sheet</span>3D facility model</div><div><span class="l">Data</span>Fictional sample</div></div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from '/static/jsm/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from '/static/jsm/renderers/CSS2DRenderer.js';
+
+const api = (u, b) => fetch(u, b ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(b)} : {}).then(r => r.json());
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $ = s => document.querySelector(s);
+
+const C = {paper:0xECEAE5, base:0xF3F2EF, clay:0xF7F6F3, clay2:0xE9E7E2, line:0x9A958D, ink:0x1C1B19, red:0xC8372D, blue:0x2E5A86, grass:0xDCDFD2};
+
+/* ---------------- renderer ---------------- */
+const canvas = $('#c');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.NeutralToneMapping ?? THREE.NoToneMapping;
+renderer.toneMappingExposure = .95;
+const labelR = new CSS2DRenderer();
+labelR.setSize(innerWidth, innerHeight);
+Object.assign(labelR.domElement.style, {position:'fixed', inset:'0', pointerEvents:'none', zIndex:2});
+document.body.appendChild(labelR.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(C.paper);
+scene.fog = new THREE.Fog(C.paper, 220, 420);
+const camera = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 1, 900);
+const HOME = {p:new THREE.Vector3(-105, 100, 128), t:new THREE.Vector3(-16, 0, 8)};
+camera.position.copy(HOME.p);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = .08;
+controls.maxPolarAngle = 1.38; controls.minDistance = 30; controls.maxDistance = 320;
+controls.target.copy(HOME.t);
+
+scene.add(new THREE.HemisphereLight(0xFFFFFF, 0xB9B3A9, .95));
+const sun = new THREE.DirectionalLight(0xFFFFFF, 2.1);
+sun.position.set(-70, 120, 40); sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0004; sun.shadow.normalBias = .4; sun.shadow.radius = 4;
+Object.assign(sun.shadow.camera, {left:-110, right:110, top:110, bottom:-110, near:10, far:320});
+scene.add(sun);
+const fill = new THREE.DirectionalLight(0xFFFFFF, .5); fill.position.set(80, 60, -60); scene.add(fill);
+
+/* ---------------- layout ---------------- */
+const CW = 26, RH = 24, BW = 17, BD = 15;
+const LAYOUT = {"Block A":[0,0,6.5],"Block B":[0,1,6.5],"Block C":[0,2,6.5],"Corridor 1":[1,0.5,2.4],"Corridor 2":[1,2,2.4],
+  "Yard":[2,0,.4],"Cafeteria":[2,1,5],"Infirmary":[2,2,5.8],"Guard Station":[3,1,8.5],"Main Gate":[4,0,6],"Visitor Room":[4,1,4.2]};
+const CELLS = ["Block A", "Block B", "Block C"];
+const OX = (4 * CW + BW) / 2, OZ = (2 * RH + BD) / 2, BASE = 1.6;
+const foot = z => { const [c, r, h] = LAYOUT[z] || [2, 1, 3]; return {x:c * CW, z:r * RH, h}; };
+const ctr = z => { const f = foot(z); return [f.x + BW / 2, f.z + BD / 2]; };
+const W = (x, y, z) => new THREE.Vector3(x - OX, y + BASE, z - OZ);
+function streetPts(a, b) {
+  const [ax, az] = ctr(a), [bx, bz] = ctr(b);
+  if (Math.abs(ax - bx) < .1 || Math.abs(az - bz) < .1) return [[ax, az], [bx, bz]];
+  const xm = (ax + bx) / 2; return [[ax, az], [xm, az], [xm, bz], [bx, bz]];
+}
+const routePts = p => { let o = []; for (let i = 0; i < p.length - 1; i++) { const s = streetPts(p[i], p[i + 1]); o = o.concat(i ? s.slice(1) : s); } return o; };
+function doorInfo(a, b) { const s = streetPts(a, b), g = s.length === 2 ? [s[0], s[1]] : [s[1], s[2]];
+  return {x:(g[0][0] + g[1][0]) / 2, z:(g[0][1] + g[1][1]) / 2, dx:g[1][0] - g[0][0], dz:g[1][1] - g[0][1]}; }
+const polyCurve = (pts, y) => { const cp = new THREE.CurvePath();
+  for (let i = 0; i < pts.length - 1; i++) cp.add(new THREE.LineCurve3(W(pts[i][0], y, pts[i][1]), W(pts[i + 1][0], y, pts[i + 1][1]))); return cp; };
+
+const clay = new THREE.MeshStandardMaterial({color:C.clay, roughness:.92});
+const clay2 = new THREE.MeshStandardMaterial({color:C.clay2, roughness:.95});
+const shadowy = m => { m.castShadow = true; m.receiveShadow = true; return m; };
+const box = (w, h, d, mat = clay) => shadowy(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat));
+const edgeMat = new THREE.LineBasicMaterial({color:C.line, transparent:true, opacity:.55});
+const withEdges = m => { const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 20), edgeMat); m.add(e); return m; };
+
+/* ---------------- site ---------------- */
+const table = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), new THREE.MeshStandardMaterial({color:C.paper, roughness:1}));
+table.rotation.x = -Math.PI / 2; table.receiveShadow = true; scene.add(table);
+const SW = 4 * CW + BW + 46, SD = 2 * RH + BD + 46;
+const base = withEdges(box(SW, BASE, SD, new THREE.MeshStandardMaterial({color:C.base, roughness:.9}))); base.position.y = BASE / 2; scene.add(base);
+// site lines (road + parking hatching outside the wall)
+const lineMat = new THREE.LineBasicMaterial({color:0xBDB8AF});
+const addLine = pts => { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts.map(p => new THREE.Vector3(p[0], BASE + .02, p[1]))), lineMat); scene.add(l); };
+const WX = (4 * CW + BW) / 2 + 9, WZ = (2 * RH + BD) / 2 + 9;
+addLine([[WX + 3, -SD / 2 + 2], [WX + 3, SD / 2 - 2]]); addLine([[WX + 11, -SD / 2 + 2], [WX + 11, SD / 2 - 2]]);
+for (let i = 0; i < 9; i++) addLine([[WX + 3, -WZ + 4 + i * 4], [WX + 11, -WZ + 4 + i * 4]]);
+// perimeter wall
+[[0, -WZ, WX * 2 + 1.2, 1.2], [0, WZ, WX * 2 + 1.2, 1.2], [-WX, 0, 1.2, WZ * 2], [WX, 0, 1.2, WZ * 2]].forEach(([x, z, w, d]) => {
+  const m = withEdges(box(w, 4.5, d)); m.position.set(x, BASE + 2.25, z); scene.add(m); });
+[[-WX, -WZ], [WX, -WZ], [-WX, WZ], [WX, WZ]].forEach(([x, z]) => {
+  const t = shadowy(new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.8, 11, 20), clay)); t.position.set(x, BASE + 5.5, z); scene.add(t);
+  const cab = withEdges(box(4.2, 2.4, 4.2)); cab.position.set(x, BASE + 12.2, z); scene.add(cab);
+  const roof = shadowy(new THREE.Mesh(new THREE.ConeGeometry(3.4, 1.8, 4), clay)); roof.rotation.y = Math.PI / 4; roof.position.set(x, BASE + 14.3, z); scene.add(roof); });
+// model trees outside the wall
+const treeMat = new THREE.MeshStandardMaterial({color:0xFFFFFF, roughness:.9});
+for (let i = 0; i < 26; i++) { const side = i % 2 ? 1 : -1, x = -SW / 2 + 6 + (i * 37 % (SW - 12)), z = side * (WZ + 6 + (i * 13 % 5));
+  if (x > WX - 2) continue;
+  const tr = shadowy(new THREE.Mesh(new THREE.IcosahedronGeometry(1.6 + (i % 3) * .4, 0), treeMat)); tr.position.set(x, BASE + 3.2, z); scene.add(tr);
+  const st = shadowy(new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, 2), clay2)); st.position.set(x, BASE + 1, z); scene.add(st); }
+// north arrow + scale bar (drawn on the base)
+const na = new THREE.Group(); const naRing = new THREE.Mesh(new THREE.RingGeometry(2.6, 2.75, 48), new THREE.MeshBasicMaterial({color:C.ink}));
+naRing.rotation.x = -Math.PI / 2; na.add(naRing);
+const tri = new THREE.Shape(); tri.moveTo(0, 2.4); tri.lineTo(1, -1.4); tri.lineTo(0, -.6); tri.lineTo(-1, -1.4); tri.lineTo(0, 2.4);
+const arrow = new THREE.Mesh(new THREE.ShapeGeometry(tri), new THREE.MeshBasicMaterial({color:C.ink})); arrow.rotation.x = -Math.PI / 2; na.add(arrow);
+na.position.set(-SW / 2 + 9, BASE + .03, SD / 2 - 9); scene.add(na);
+for (let i = 0; i < 4; i++) { const s = new THREE.Mesh(new THREE.PlaneGeometry(5, .8), new THREE.MeshBasicMaterial({color: i % 2 ? 0xFFFFFF : C.ink}));
+  s.rotation.x = -Math.PI / 2; s.position.set(-SW / 2 + 20 + i * 5, BASE + .03, SD / 2 - 8); scene.add(s); }
+
+/* ---------------- buildings ---------------- */
+const pick = [], zones = {};
+function buildZone(name) {
+  const {x, z, h} = foot(name), g = new THREE.Group(), cell = CELLS.includes(name);
+  let hitH = h;
+  if (cell) {                                   // sectional model: open roof, cells visible
+    const t = .45;
+    const floor = box(BW, .3, BD, clay2); floor.position.copy(W(x + BW / 2, .15, z + BD / 2)); g.add(floor);
+    [[BW / 2, t / 2, BW, t], [BW / 2, BD - t / 2, BW, t], [t / 2, BD / 2, t, BD], [BW - t / 2, BD / 2, t, BD]].forEach(([cx, cz, w, d]) => {
+      const wl = withEdges(box(w, h, d)); wl.position.copy(W(x + cx, h / 2, z + cz)); g.add(wl); });
+    for (let i = 1; i < 4; i++) { const p = withEdges(box(t * .7, h * .42, BD * .3)); p.position.copy(W(x + i * BW / 4, h * .21, z + BD * .15)); g.add(p);
+      const q = p.clone(); q.position.copy(W(x + i * BW / 4, h * .21, z + BD * .85)); g.add(q); }
+    const spine = withEdges(box(BW - 2, h * .42, t * .7)); spine.position.copy(W(x + BW / 2, h * .21, z + BD * .3)); g.add(spine);
+    const spine2 = spine.clone(); spine2.position.copy(W(x + BW / 2, h * .21, z + BD * .7)); g.add(spine2);
+  } else if (name === 'Yard') {
+    const lawn = box(BW, .25, BD, new THREE.MeshStandardMaterial({color:C.grass, roughness:1})); lawn.position.copy(W(x + BW / 2, .13, z + BD / 2)); g.add(lawn);
+    for (let i = 0; i <= 10; i++) [[x + i * BW / 10, z], [x + i * BW / 10, z + BD]].forEach(([px, pz]) => { const p = box(.16, 2.6, .16, clay2); p.position.copy(W(px, 1.3, pz)); g.add(p); });
+    for (let i = 0; i <= 8; i++) [[x, z + i * BD / 8], [x + BW, z + i * BD / 8]].forEach(([px, pz]) => { const p = box(.16, 2.6, .16, clay2); p.position.copy(W(px, 1.3, pz)); g.add(p); });
+    const court = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(9, 6)), new THREE.LineBasicMaterial({color:0x8E9482}));
+    court.rotation.x = -Math.PI / 2; court.position.copy(W(x + BW / 2, .27, z + BD / 2)); g.add(court); hitH = 2.6;
+  } else if (name === 'Main Gate') {
+    [[3, 4.5], [BW - 3, 4.5]].forEach(([cx]) => { const b = withEdges(box(6, h, BD)); b.position.copy(W(x + cx, h / 2, z + BD / 2)); g.add(b); });
+    const lintel = withEdges(box(BW, 1.4, BD)); lintel.position.copy(W(x + BW / 2, h - .7, z + BD / 2)); g.add(lintel);
+  } else if (name === 'Guard Station') {
+    const b = withEdges(box(BW, h * .7, BD)); b.position.copy(W(x + BW / 2, h * .35, z + BD / 2)); g.add(b);
+    const tw = withEdges(box(6, h * .3, 6)); tw.position.copy(W(x + BW / 2, h * .85, z + BD / 2)); g.add(tw);
+    const glass = box(6.4, 1.1, 6.4, new THREE.MeshStandardMaterial({color:0xD5D9DD, roughness:.3})); glass.position.copy(W(x + BW / 2, h * .82, z + BD / 2)); g.add(glass);
+  } else {
+    const b = withEdges(box(BW, h, BD)); b.position.copy(W(x + BW / 2, h / 2, z + BD / 2)); g.add(b);
+    if (name.startsWith('Corridor')) { b.scale.set(1, 1, .55); }
+  }
+  // invisible hit volume
+  const hit = new THREE.Mesh(new THREE.BoxGeometry(BW, Math.max(hitH, 1.5), BD), new THREE.MeshBasicMaterial({visible:false}));
+  hit.position.copy(W(x + BW / 2, Math.max(hitH, 1.5) / 2, z + BD / 2)); hit.userData = {type:'zone', name}; g.add(hit); pick.push(hit);
+  // outline used for hover/selection
+  const outline = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(BW + .8, .01, BD + .8)), new THREE.LineBasicMaterial({color:C.ink}));
+  outline.position.copy(W(x + BW / 2, .05, z + BD / 2)); outline.visible = false; g.add(outline);
+  const div = document.createElement('div'); div.className = 'lbl'; div.innerHTML = `<b>${name}</b><small></small>`;
+  const lbl = new CSS2DObject(div); lbl.position.copy(W(x + BW / 2, (name === 'Yard' ? 3 : h) + 1, z + BD / 2)); g.add(lbl);
+  scene.add(g); zones[name] = {g, outline, div, h, x, z};
+}
+Object.keys(LAYOUT).forEach(buildZone);
+
+/* ---------------- dynamic layers ---------------- */
+const layers = {};
+['corridors', 'escape', 'route', 'inmates', 'assoc', 'patrol', 'visits'].forEach(k => { layers[k] = new THREE.Group(); scene.add(layers[k]); });
+layers.patrol.visible = false; layers.visits.visible = false;
+const movers = [];
+const clear = g => { for (let i = movers.length - 1; i >= 0; i--) { let o = movers[i].obj; while (o && o !== g) o = o.parent; if (o === g) movers.splice(i, 1); }
+  for (const c of [...g.children]) { g.remove(c); c.traverse(o => o.geometry?.dispose()); } };
+const dropPicks = t => { for (let i = pick.length - 1; i >= 0; i--) if (pick[i].userData.type === t) pick.splice(i, 1); };
+
+let F = null, INM = [], NET = null, OPS = null, ROUTE = null, SEL = null, HOVER = null;
+const pathMat = new THREE.MeshStandardMaterial({color:0xE4E1DB, roughness:1});
+const gateMat = new THREE.MeshStandardMaterial({color:0x3A3834, roughness:.6, metalness:.2});
+const redMat = new THREE.MeshStandardMaterial({color:C.red, roughness:.6});
+
+function buildCorridors() {
+  clear(layers.corridors); dropPicks('door');
+  F.edges.forEach(e => {
+    const s = streetPts(e.a, e.b);
+    for (let i = 0; i < s.length - 1; i++) { const [ax, az] = s[i], [bx, bz] = s[i + 1], len = Math.hypot(bx - ax, bz - az) + 3;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(bx - ax) > .1 ? len : 3, .12, Math.abs(bz - az) > .1 ? len : 3), pathMat);
+      m.position.copy(W((ax + bx) / 2, .06, (az + bz) / 2)); m.receiveShadow = true; layers.corridors.add(m); }
+    // gate: two posts and a leaf; open = leaf swung back, locked = leaf across the path in red
+    const d = doorInfo(e.a, e.b), g = new THREE.Group(); g.position.copy(W(d.x, 0, d.z)); g.rotation.y = Math.atan2(d.dx, d.dz);
+    [-1.75, 1.75].forEach(px => { const p = box(.35, 2.6, .35, gateMat); p.position.set(px, 1.3, 0); g.add(p); });
+    const hinge = new THREE.Group(); hinge.position.set(-1.6, 0, 0);
+    const leaf = box(3.2, 1.9, .14, e.locked ? redMat : gateMat); leaf.position.set(1.6, 1.15, 0); hinge.add(leaf);
+    for (let k = 0; k < 6; k++) { const bar = box(.06, 1.9, .2, e.locked ? redMat : gateMat); bar.position.set(.3 + k * .52, 1.15, 0); hinge.add(bar); }
+    hinge.rotation.y = e.locked ? 0 : -1.35; g.add(hinge);
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(5, 3.5, 3), new THREE.MeshBasicMaterial({visible:false})); hit.position.y = 1.5;
+    hit.userData = {type:'door', a:e.a, b:e.b, locked:e.locked}; g.add(hit); pick.push(hit);
+    layers.corridors.add(g);
+  });
+}
+function lineTube(curve, color, r, seg = 300) { return new THREE.Mesh(new THREE.TubeGeometry(curve, seg, r, 6, false), new THREE.MeshBasicMaterial({color})); }
+function arrows(group, curve, color, n, speed, size = .7) {
+  const geo = new THREE.ConeGeometry(size * .7, size * 1.8, 3); geo.rotateX(Math.PI / 2);
+  for (let k = 0; k < n; k++) { const a = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({color})); group.add(a); movers.push({obj:a, curve, off:k / n, speed, orient:true}); }
+}
+function buildEscape() {
+  clear(layers.escape);
+  F.risk.forEach((r, i) => { const c = polyCurve(routePts(r.path), .45 + i * .1);
+    layers.escape.add(lineTube(c, C.red, .16)); arrows(layers.escape, c, C.red, Math.max(4, r.path.length * 2), .05); });
+}
+function buildRoute() {
+  clear(layers.route); if (!ROUTE) return;
+  const c = polyCurve(routePts(ROUTE), .8);
+  layers.route.add(lineTube(c, C.blue, .2)); arrows(layers.route, c, C.blue, 8, .07);
+  const guard = figure(C.blue); guard.scale.setScalar(1.4); layers.route.add(guard); movers.push({obj:guard, curve:c, off:0, speed:.08, ground:true});
+}
+function figure(color) {           // architectural scale figure
+  const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({color, roughness:.7});
+  const body = shadowy(new THREE.Mesh(new THREE.CylinderGeometry(.32, .42, 1.5, 10), m)); body.position.y = .75; g.add(body);
+  const head = shadowy(new THREE.Mesh(new THREE.SphereGeometry(.3, 12, 12), m)); head.position.y = 1.78; g.add(head); return g;
+}
+const inmatePos = {};
+function buildInmates() {
+  clear(layers.inmates); dropPicks('inmate');
+  const byZone = {}; INM.forEach(p => (byZone[p.block] = byZone[p.block] || []).push(p));
+  Object.entries(byZone).forEach(([zn, list]) => {
+    const z = zones[zn] || {x:foot(zn).x, z:foot(zn).z, h:3}, cell = CELLS.includes(zn);
+    list.forEach((p, i) => {
+      const slot = cell ? [2.6 + (i % 5) * 3, BD * .5] : [4 + i * 3.4, BD / 2];
+      const y = cell ? .3 : (zn === 'Yard' ? .25 : z.h);
+      const fig = figure(p.risk === 'High' ? 0x22201D : 0x55514B); fig.scale.setScalar(1.5);
+      fig.position.copy(W(z.x + slot[0], y, z.z + slot[1])); layers.inmates.add(fig);
+      const hit = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 2.6, 8), new THREE.MeshBasicMaterial({visible:false})); hit.position.y = 1.2;
+      hit.userData = {type:'inmate', p, fig}; fig.add(hit); pick.push(hit);
+      const mk = new THREE.Mesh(new THREE.RingGeometry(.75, .9, 28), new THREE.MeshBasicMaterial({color:C.blue, side:THREE.DoubleSide}));
+      mk.rotation.x = -Math.PI / 2; mk.position.y = .05; mk.visible = false; mk.name = 'sel'; fig.add(mk);
+      inmatePos[p.id] = fig.position.clone().add(new THREE.Vector3(0, 3.2, 0));
+    });
+  });
+}
+function buildAssoc() {
+  clear(layers.assoc); if (!NET) return;
+  NET.edges.forEach(([a, b]) => {
+    const pa = inmatePos[a], pb = inmatePos[b]; if (!pa || !pb) return;
+    const mid = pa.clone().add(pb).multiplyScalar(.5); mid.y += 8 + pa.distanceTo(pb) * .3;
+    const c = new THREE.QuadraticBezierCurve3(pa, mid, pb), hot = SEL && (SEL === a || SEL === b);
+    const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(c.getPoints(80)),
+      new THREE.LineDashedMaterial({color: hot ? C.blue : C.ink, dashSize: hot ? 1.2 : .7, gapSize: hot ? .4 : .55, transparent:true, opacity: hot ? 1 : .6}));
+    l.computeLineDistances(); layers.assoc.add(l);
+    [pa, pb].forEach(p => { const dot = new THREE.Mesh(new THREE.SphereGeometry(.18, 8, 8), new THREE.MeshBasicMaterial({color: hot ? C.blue : C.ink})); dot.position.copy(p); layers.assoc.add(dot); });
+  });
+}
+function buildPatrol() {
+  clear(layers.patrol);
+  const pts = (OPS?.patrol || []).filter(n => LAYOUT[n]).map(n => { const [x, z] = ctr(n); return W(x, 13, z); });
+  if (pts.length < 2) return;
+  const c = new THREE.CatmullRomCurve3(pts, true, 'catmullrom', .15);
+  const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(c.getPoints(300)), new THREE.LineDashedMaterial({color:0x5E5A54, dashSize:.3, gapSize:.6}));
+  l.computeLineDistances(); layers.patrol.add(l);
+  pts.forEach((p, i) => { const s = new THREE.Line(new THREE.BufferGeometry().setFromPoints([p, p.clone().setY(BASE + 1)]), new THREE.LineBasicMaterial({color:0xB0AAA0})); layers.patrol.add(s);
+    const n = new THREE.Mesh(new THREE.BoxGeometry(.7, .7, .7), new THREE.MeshBasicMaterial({color: i ? 0x5E5A54 : C.ink})); n.position.copy(p); layers.patrol.add(n); });
+  const marker = new THREE.Mesh(new THREE.OctahedronGeometry(.8), new THREE.MeshStandardMaterial({color:C.ink})); layers.patrol.add(marker);
+  movers.push({obj:marker, curve:c, off:0, speed:.03});
+}
+function buildVisits() {
+  clear(layers.visits);
+  (OPS?.visitors || []).forEach((v, i) => {
+    const t = INM.find(p => p.id === v.inmate); if (!t) return;
+    const pts = [[ctr('Main Gate')[0] + 16, ctr('Main Gate')[1]], ctr('Main Gate'), ctr('Visitor Room'), ctr('Guard Station'), ctr(t.block)];
+    const c = new THREE.CatmullRomCurve3(pts.map(p => W(p[0], .6 + i * .3, p[1])), false, 'catmullrom', .05);
+    const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(c.getPoints(200)), new THREE.LineDashedMaterial({color:C.blue, dashSize:1, gapSize:.6}));
+    l.computeLineDistances(); layers.visits.add(l);
+    const f = figure(C.blue); layers.visits.add(f); movers.push({obj:f, curve:c, off:i * .3, speed:.04, ground:true});
+  });
+}
+
+function updateZones() {
+  const risky = new Set(F.risk.map(r => r.block));
+  Object.entries(zones).forEach(([n, z]) => {
+    const r = risky.has(n);
+    z.outline.visible = HOVER?.userData.name === n || SEL === n;
+    z.outline.material.color.set(SEL === n ? C.blue : C.ink);
+    z.div.className = 'lbl' + (r ? ' risk' : '');
+    const pop = F.population[n];
+    z.div.querySelector('small').textContent = n === 'Main Gate' ? 'exit' : r ? 'escape risk' : pop ? `${pop} inmates` : '';
+  });
+  const safe = !F.risk.length;
+  $('#st').classList.toggle('alarm', !safe);
+  $('#stT').textContent = safe ? 'Secure · no block reaches the gate' : `Escape risk · ${F.risk.length} block${F.risk.length > 1 ? 's' : ''}`;
+  $('#kRisk').textContent = safe ? '0' : F.risk.map(r => r.block.replace('Block ', '')).join(', ');
+  $('#kRisk').style.color = safe ? '' : 'var(--red)';
+  $('#kLock').textContent = `${F.edges.filter(e => e.locked).length}/${F.edges.length}`;
+  $('#kV').textContent = F.zones.length; $('#kE').textContent = F.edges.length;
+}
+async function loadAll() {
+  [F, INM, NET, OPS] = await Promise.all([api('/api/facility'), api('/api/releases').then(r => r.ranked), api('/api/network'), api('/api/ops')]);
+  buildCorridors(); buildEscape(); buildInmates(); buildAssoc(); buildPatrol(); buildVisits(); updateZones();
+}
+const afterDoors = r => { F = r; buildCorridors(); buildEscape(); updateZones(); if (typeof SEL === 'string' && info.style.display === 'block') showZone(SEL); };
+
+/* ---------------- info panel ---------------- */
+const info = $('#info');
+function showZone(n) {
+  SEL = n; updateZones(); buildAssoc(); markInmate(null);
+  const doors = F.edges.filter(e => e.a === n || e.b === n), here = INM.filter(p => p.block === n), risk = F.risk.find(r => r.block === n);
+  info.style.display = 'block';
+  info.innerHTML = `<div class="sec"><div class="tt">${esc(n)}</div><div class="sub">${CELLS.includes(n) ? 'Cell block' : n === 'Main Gate' ? 'External exit' : 'Facility zone'} · graph vertex · degree ${doors.length}</div>
+    ${risk ? `<div class="path red">Escape path (BFS)<br>${risk.path.map(esc).join(' → ')}</div>` : ''}</div>
+    <div class="sec"><div class="cap">Doors · edges · click to toggle</div>${doors.map(e => `<span class="chip${e.locked ? ' lk' : ''}" data-a="${esc(e.a)}" data-b="${esc(e.b)}">${esc(e.a === n ? e.b : e.a)}${e.locked ? ' · locked' : ''}</span>`).join('')}</div>
+    ${here.length ? `<div class="sec"><div class="cap">Inmates here</div>${here.map(p => `<span class="chip" data-i="${p.id}">${p.id} ${esc(p.name.split(' ')[0])}</span>`).join('')}</div>` : ''}
+    <div class="sec"><button class="act" id="iGo">Dispatch guards</button><button class="act" id="iX">Close</button><div class="path blue" id="iMsg"></div></div>`;
+  info.querySelectorAll('[data-a]').forEach(c => c.onclick = async () => afterDoors(await api('/api/door', {a:c.dataset.a, b:c.dataset.b})));
+  info.querySelectorAll('[data-i]').forEach(c => c.onclick = () => showInmate(INM.find(p => p.id === +c.dataset.i)));
+  $('#iGo').onclick = async () => { const r = await api('/api/route?to=' + encodeURIComponent(n)); ROUTE = r.path; buildRoute();
+    $('#iMsg').innerHTML = r.path ? `Guard route (BFS) · ${r.path.length - 1} hops<br>${r.path.map(esc).join(' → ')}` : 'No route: locked doors isolate this zone'; };
+  $('#iX').onclick = () => { info.style.display = 'none'; SEL = null; updateZones(); };
+}
+function markInmate(id) { layers.inmates.children.forEach(f => { const m = f.getObjectByName('sel'); if (m) m.visible = false; });
+  if (id == null) return; const h = pick.find(o => o.userData.type === 'inmate' && o.userData.p.id === id); h?.userData.fig.getObjectByName('sel') && (h.userData.fig.getObjectByName('sel').visible = true); }
+async function showInmate(p) {
+  SEL = p.id; updateZones(); buildAssoc(); markInmate(p.id);
+  const b = await api('/api/bst?id=' + p.id);
+  const links = NET.edges.filter(e => e.includes(p.id)).map(e => e[0] === p.id ? e[1] : e[0]), grp = NET.groups.find(g => g.includes(p.id)) || [];
+  info.style.display = 'block';
+  info.innerHTML = `<div class="sec"><div class="tt">${esc(p.name)}</div><div class="sub">Inmate ${p.id} · ${esc(p.block)} · ${p.risk} risk · release ${p.release}</div></div>
+    <div class="sec"><div class="cap">BST lookup</div><div class="path">${b.path.join(' → ')}<br>${b.path.length} comparisons</div></div>
+    <div class="sec"><div class="cap">Known associates · graph edges</div>${links.length ? links.map(i => `<span class="chip" data-i="${i}">${i}</span>`).join('') : '<span class="sub">None recorded</span>'}
+      <div class="sub" style="margin-top:8px">Connected group (BFS): ${grp.length} inmates</div></div>
+    <div class="sec"><button class="act" id="iFly">Zoom to</button><button class="act" id="iX">Close</button></div>`;
+  info.querySelectorAll('[data-i]').forEach(c => c.onclick = () => { const q = INM.find(x => x.id === +c.dataset.i); if (q) showInmate(q); });
+  $('#iFly').onclick = () => { const t = inmatePos[p.id]; fly(t.clone().add(new THREE.Vector3(-18, 22, 26)), t); };
+  $('#iX').onclick = () => { info.style.display = 'none'; SEL = null; markInmate(null); buildAssoc(); };
+}
+
+/* ---------------- interaction ---------------- */
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), tip = $('#tip');
+const visible = o => { let v = true; o.traverseAncestors(a => { if (!a.visible) v = false; }); return v; };
+function hitTest(e) {
+  mouse.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(mouse, camera);
+  const hits = ray.intersectObjects(pick.filter(visible), false);
+  return hits.find(h => h.object.userData.type !== 'zone') || hits[0] || null;
+}
+let down = null;
+canvas.addEventListener('pointermove', e => {
+  const o = hitTest(e)?.object || null; HOVER = o; canvas.style.cursor = o ? 'pointer' : 'grab';
+  if (o) { const u = o.userData; tip.style.display = 'block'; tip.style.left = e.clientX + 14 + 'px'; tip.style.top = e.clientY + 12 + 'px';
+    tip.textContent = u.type === 'door' ? `Gate ${u.a} – ${u.b} · ${u.locked ? 'locked' : 'open'} · click to ${u.locked ? 'unlock' : 'lock'}`
+      : u.type === 'inmate' ? `${u.p.id} ${u.p.name} · ${u.p.risk} risk` : u.name; }
+  else tip.style.display = 'none';
+  if (F) updateZones();
+});
+canvas.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
+canvas.addEventListener('pointerup', async e => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+  const u = hitTest(e)?.object.userData; if (!u) return;
+  if (u.type === 'door') afterDoors(await api('/api/door', {a:u.a, b:u.b}));
+  else if (u.type === 'inmate') showInmate(u.p);
+  else showZone(u.name);
+});
+canvas.addEventListener('pointerleave', () => tip.style.display = 'none');
+document.querySelectorAll('.tog').forEach(t => t.onclick = () => { t.classList.toggle('on'); const on = t.classList.contains('on');
+  if (t.dataset.l === 'labels') labelR.domElement.style.display = on ? '' : 'none'; else layers[t.dataset.l].visible = on; });
+$('#bLock').onclick = async () => afterDoors(await api('/api/lockdown', {mode:'full'}));
+$('#bOpen').onclick = async () => afterDoors(await api('/api/lockdown', {mode:'open'}));
+let flight = null;
+const fly = (p, t, dur = 1.2) => flight = {p0:camera.position.clone(), t0:controls.target.clone(), p1:p, t1:t, s:performance.now(), dur};
+$('#cOver').onclick = () => fly(HOME.p.clone(), HOME.t.clone());
+$('#cTop').onclick = () => fly(new THREE.Vector3(0, 230, .5), new THREE.Vector3(0, 0, 0));
+$('#cRot').onclick = e => { controls.autoRotate = !controls.autoRotate; controls.autoRotateSpeed = .5; e.currentTarget.classList.toggle('on', controls.autoRotate); };
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); labelR.setSize(innerWidth, innerHeight); });
+
+/* ---------------- loop ---------------- */
+const clock = new THREE.Clock(), tmp = new THREE.Vector3();
+(function tick() {
+  const t = clock.getElapsedTime();
+  if (flight) { const k = Math.min(1, (performance.now() - flight.s) / (flight.dur * 1000)), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    camera.position.lerpVectors(flight.p0, flight.p1, e); controls.target.lerpVectors(flight.t0, flight.t1, e); if (k >= 1) flight = null; }
+  movers.forEach(m => { const u = (t * m.speed + m.off) % 1, p = m.curve.getPointAt(u); m.obj.position.copy(p);
+    if (m.ground) m.obj.position.y = BASE + .1;
+    if (m.orient) { tmp.copy(p).add(m.curve.getTangentAt(u)); m.obj.lookAt(tmp); } });
+  controls.update(); renderer.render(scene, camera); labelR.render(scene, camera);
+  requestAnimationFrame(tick);
+})();
+loadAll().then(() => { $('#loading').style.opacity = 0; setTimeout(() => $('#loading').remove(), 600); });
+</script>
+</body>
+</html>
